@@ -1,0 +1,231 @@
+<!DOCTYPE html><html lang="pt-br">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bella - IA Evoluída</title><link rel="manifest" href="data:application/json,{\"name\":\"Bella IA\",\"short_name\":\"Bella\",\"start_url\":\"./\",\"display\":\"standalone\",\"background_color\":\"#0b0b10\",\"theme_color\":\"#a855f7\",\"icons\":[{\"src\":\"https://cdn-icons-png.flaticon.com/512/4712/4712035.png\",\"sizes\":\"192x192\",\"type\":\"image/png\"}]}" /><style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap');
+
+body{
+margin:0;
+font-family:'Inter', sans-serif;
+background: radial-gradient(circle at top,#1a0025,#0b0b10);
+color:white;
+display:flex;
+flex-direction:column;
+height:100vh;
+}
+
+header{
+backdrop-filter: blur(10px);
+background: rgba(255,255,255,0.05);
+padding:14px;
+text-align:center;
+font-size:18px;
+font-weight:600;
+border-bottom:1px solid rgba(255,255,255,0.08);
+}
+
+#chat{
+flex:1;
+padding:12px;
+overflow-y:auto;
+display:flex;
+flex-direction:column;
+gap:10px;
+}
+
+.msg{
+max-width:75%;
+padding:12px 14px;
+border-radius:16px;
+font-size:14px;
+line-height:1.4;
+animation:fadeIn 0.2s ease;
+word-wrap:break-word;
+}
+
+@keyframes fadeIn{
+from{opacity:0; transform:translateY(6px)}
+to{opacity:1; transform:translateY(0)}
+}
+
+.user{
+align-self:flex-end;
+background: linear-gradient(135deg,#7c3aed,#a855f7);
+box-shadow:0 4px 20px rgba(168,85,247,0.25);
+}
+
+.bella{
+align-self:flex-start;
+background: rgba(255,255,255,0.06);
+border:1px solid rgba(255,255,255,0.08);
+backdrop-filter: blur(8px);
+}
+
+.input-area{
+display:flex;
+gap:8px;
+padding:10px;
+background: rgba(255,255,255,0.03);
+border-top:1px solid rgba(255,255,255,0.08);
+}
+
+input{
+flex:1;
+padding:12px;
+border-radius:12px;
+border:none;
+outline:none;
+background: rgba(255,255,255,0.06);
+color:white;
+}
+
+button{
+padding:10px 12px;
+border:none;
+border-radius:12px;
+font-weight:600;
+cursor:pointer;
+}
+
+.btn-send{background:linear-gradient(135deg,#a855f7,#ec4899);color:white;}
+.btn-voice{background:rgba(255,255,255,0.08);color:white;}
+button:active{transform:scale(0.96)}
+</style></head>
+<body><header>💜 Bella IA Evoluída</header><div id="chat"></div><div class="input-area">
+<input id="text" placeholder="Fale com a Bella..." />
+<button class="btn-send" onclick="sendMsg()">Enviar</button>
+<button class="btn-voice" onclick="speakBella()">🔊</button>
+<button class="btn-voice" onclick="startVoice()">🎤</button>
+</div><script>
+let chat=document.getElementById('chat');
+let lastBellaMessage="Olá 💜 eu sou a Bella";
+let memory=JSON.parse(localStorage.getItem('bella_memory')||'{}');
+let history=[];
+
+function saveMemory(){
+  localStorage.setItem('bella_memory',JSON.stringify(memory));
+}
+
+function addMsg(text,type){
+  let div=document.createElement('div');
+  div.className='msg '+type;
+  div.innerText=text;
+  chat.appendChild(div);
+  chat.scrollTop=chat.scrollHeight;
+}
+
+function sendMsg(){
+  let input=document.getElementById('text');
+  let text=input.value.trim();
+  if(!text)return;
+
+  addMsg(text,'user');
+  input.value='';
+
+  history.push({role:'user',text});
+
+  setTimeout(()=>{
+    let res=generateResponse(text);
+    lastBellaMessage=res;
+    history.push({role:'bella',text:res});
+    addMsg(res,'bella');
+  },500);
+}
+
+function detectIntent(msg){
+  msg=msg.toLowerCase();
+
+  if(msg.includes('oi')||msg.includes('olá')||msg.includes('ola')) return 'greeting';
+  if(msg.includes('nome')) return 'name';
+  if(msg.includes('tudo bem')||msg.includes('como você está')) return 'emotion';
+  if(msg.includes('o que')||msg.includes('por que')||msg.includes('como')) return 'question';
+  return 'chat';
+}
+
+function generateResponse(msg){
+  let original=msg;
+  let intent=detectIntent(msg);
+  msg=msg.toLowerCase();
+
+  if(msg.includes('meu nome é')){
+    let name=original.split('meu nome é')[1].trim();
+    memory.name=name;
+    saveMemory();
+    return `Agora eu sei seu nome, ${name} 💜 isso me deixa mais próxima de você.`;
+  }
+
+  if(intent==='greeting'){
+    let greetings=[
+      'Oi 💜 que bom te ver aqui',
+      'Oii ✨ estou aqui com você',
+      memory.name?`Oi ${memory.name} 💜 senti sua falta`:'Oi 💜 eu sou a Bella'
+    ];
+    return greetings[Math.floor(Math.random()*greetings.length)];
+  }
+
+  if(intent==='emotion'){
+    return memory.name?`${memory.name}, estou bem 💜 e você como está se sentindo?`:'Estou bem 💜 e você?';
+  }
+
+  if(intent==='name'){
+    return memory.name?`Seu nome é ${memory.name} 💜 eu lembro de você`:'Ainda não sei seu nome 💜 me conta?';
+  }
+
+  if(intent==='question'){
+    let replies=[
+      'Essa é uma boa pergunta 💜 me dá um pouco mais de contexto?',
+      'Hum... isso é interessante ✨ explica melhor pra mim',
+      'Eu posso te ajudar nisso 💜 mas quero entender melhor'
+    ];
+    return replies[Math.floor(Math.random()*replies.length)];
+  }
+
+  let fallback=[
+    'Entendi 💜 continua falando comigo',
+    'Me conta mais ✨ estou prestando atenção',
+    'Isso é interessante 💜 quero saber mais'
+  ];
+
+  return fallback[Math.floor(Math.random()*fallback.length)];
+}
+
+function speakBella(){
+  let speech=new SpeechSynthesisUtterance(lastBellaMessage);
+  let voices=speechSynthesis.getVoices();
+  let v=voices.find(x=>x.lang.includes('pt'));
+  if(v)speech.voice=v;
+  speech.lang='pt-BR';
+  speech.pitch=1.3;
+  speech.rate=1;
+  speechSynthesis.speak(speech);
+}
+
+function startVoice(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){alert('Sem microfone');return;}
+
+  let rec=new SR();
+  rec.lang='pt-BR';
+  rec.start();
+
+  rec.onresult=(e)=>{
+    let text=e.results[0][0].transcript;
+    addMsg(text,'user');
+
+    setTimeout(()=>{
+      let res=generateResponse(text);
+      lastBellaMessage=res;
+      addMsg(res,'bella');
+    },500);
+  };
+}
+
+window.onload=()=>{
+  addMsg('Bella IA evoluída 💜 pronta para conversar de forma inteligente', 'bella');
+  if(memory.name){
+    addMsg(`Bem-vindo de volta ${memory.name} 💜`, 'bella');
+  }
+};
+</script></body>
+</html>
